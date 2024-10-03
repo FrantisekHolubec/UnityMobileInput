@@ -402,7 +402,7 @@ namespace UMI {
         /// </summary>
         public string Text {
             get {
-                return (_inputObject == null) ? string.Empty : _inputObject.text;
+                return (_inputObject == null) ? _textOnCreate : _inputObject.text;
             }
             set {
                 if (_initializationState != InitializationState.Ready) {
@@ -751,6 +751,7 @@ namespace UMI {
             _initializationState = InitializationState.Ready;
             if (!string.IsNullOrEmpty(_textOnCreate)) {
                 Text = _textOnCreate;
+                _textOnCreate = string.Empty;
             }
             ApplyNativeVisibility(true);
             ApplyFocusOnCreate();
