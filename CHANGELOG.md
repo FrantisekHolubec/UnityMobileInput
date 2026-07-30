@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-07-30
+- ### Added
+- New Input System support, falling back to the legacy Input Manager (upstream PR #145)
+- AndroidManifest patched at build time, covering both the classic Activity and the GameActivity entry point (upstream PR #146)
+- ### Fixed
+- Content type applied at runtime no longer ORs its flags onto the previous type
+- Missing Android input type flags: signed integer/decimal numbers, word capitalization for names, explicit number class on numeric passwords
+- Pin content type is masked on iOS, matching Android and Unity's own ContentType.Pin
+- Tap-to-hide compares taps against the field's screen rect instead of its local one, counts taps per touch rather than per device, and triggers when a tap ends rather than when the next touch starts
+- Android key polling detaches its keyboard handler on destroy and no longer resends the last typed character
+- AAR filename casing no longer mismatches its .meta
+- Keyboard show/hide detection uses a density-based threshold
+- Keyboard reopens when tapping an already-focused field
+- ### Changed
+- Android build: AGP 8.11.1, Gradle 8.13, compileSdk 36, Java 11
+- Dropped the unused pre-AndroidX appcompat-v7 and support-test dependencies
+- Removed the Russian readme
+- ### Performance
+- Parent canvas resolved once instead of four times per field per frame, and the corner buffer is shared instead of allocated each frame
+- Removed LINQ from the per-frame input polling path
+
 ## [2.0.6] - 2026-07-28
 - ### Fixed
 - Native input lifecycle and visibility races
