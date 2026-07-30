@@ -1,5 +1,3 @@
-<a href="./README.md">![Static Badge](https://img.shields.io/badge/english-118027)</a>
-<a href="./README.ru.md">![Static Badge](https://img.shields.io/badge/русский-0390fc)</a>
 <p align="center">
     <picture>
         <source media="(prefers-color-scheme: dark)" srcset="Media/logo-umi-dark.png">
