@@ -4,12 +4,11 @@ plugins {
 
 android {
     namespace 'com.mopsicus.umi'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         minSdk 24
 
-        testInstrumentationRunner "android.support.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
     }
 
@@ -22,7 +21,7 @@ android {
 
     tasks.register('copyAAR', Copy) {
         from 'build/outputs/aar'
-        into '../!Releases'
+        into '../../Plugins/Android'
         include '**/*-release.aar'
         rename project.name + '-release.aar', 'MobileInput.aar'
     }
@@ -32,15 +31,12 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
     }
 }
 
 dependencies {
     // The trailing "~" keeps Unity from importing the player jar as a plugin.
     compileOnly fileTree(dir: 'libs~', includes: ['*.jar'])
-    implementation libs.appcompat.v7
-    androidTestImplementation libs.runner
-    androidTestImplementation libs.espresso.core
 }
