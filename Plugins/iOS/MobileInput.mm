@@ -567,7 +567,8 @@ NSMutableDictionary *mobileInputList = nil;
     } else if ([contentType isEqualToString:@"Password"]) {
         password = YES;
     } else if ([contentType isEqualToString:@"Pin"]) {
-        keyType = UIKeyboardTypePhonePad;
+        keyType = UIKeyboardTypeNumberPad;
+        password = YES;
     }
     if (isMultiline) {
         [(PlaceholderTextView *)editView setSecureTextEntry:password];
@@ -641,7 +642,8 @@ NSMutableDictionary *mobileInputList = nil;
     } else if ([contentType isEqualToString:@"Password"]) {
         password = YES;
     } else if ([contentType isEqualToString:@"Pin"]) {
-        keyType = UIKeyboardTypePhonePad;
+        keyType = UIKeyboardTypeNumberPad;
+        password = YES;
     } else if ([contentType isEqualToString:@"Custom"]) {
         if ([keyboardType isEqualToString:@"ASCIICapable"]) {
             keyType = UIKeyboardTypeASCIICapable;
