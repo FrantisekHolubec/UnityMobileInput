@@ -238,6 +238,7 @@ public class MobileInput {
      * @param value Content type from component property
      */
     void setContentType(String value) {
+        editInputType = 0;
         switch (value) {
             case "Autocorrected":
                 editInputType |= InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
@@ -264,7 +265,7 @@ public class MobileInput {
                 editInputType |= InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD;
                 break;
             default:
-                editInputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+                editInputType |= InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
                 break;
         }
         edit.setInputType(editInputType);
