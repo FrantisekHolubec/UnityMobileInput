@@ -5,11 +5,8 @@ using TMPro;
 using UnityEngine;
 using NiceJson;
 using UnityEngine.Events;
-#if !UNITY_EDITOR
-using System.Linq;
-#if ENABLE_INPUT_SYSTEM
+#if !UNITY_EDITOR && ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
-#endif
 #endif
 
 namespace UMI {
@@ -377,6 +374,9 @@ namespace UMI {
         /// </summary>
         protected override void OnDestroy() {
             MobileInput.OnApplicationVisibilityChange -= OnApplicationVisibilityChanged;
+#if UNITY_ANDROID && !UNITY_EDITOR && ENABLE_INPUT_SYSTEM
+            BindKeyboard(null);
+#endif
             CancelScheduledInitialization();
             RemoveNative();
             base.OnDestroy();
@@ -1064,39 +1064,18 @@ namespace UMI {
         /// Gets the current state of input for Android specific logic, in an input-system-agnostic way
         /// </summary>
         private AndroidInputState GetAndroidInputState() {
-            
 #if ENABLE_INPUT_SYSTEM
-            // Ensure we are listening to the most 'current' keyboard...
-            if (Keyboard.current != _boundKeyboard) {
-
-#if UMI_DEBUG
-                Debug.Log($"[UMI] Bound Keyboard changed from '{_boundKeyboard}' to '{Keyboard.current}'");
-#endif
-
-                if (_boundKeyboard != null) {
-                    _boundKeyboard.onTextInput -= OnTextInput;
-                }
-
-                _boundKeyboard = Keyboard.current;
-
-                if (_boundKeyboard != null) {
-                    _boundKeyboard.onTextInput += OnTextInput;
-                }
-
-                /// <summary>
-                /// Store the last input character
-                /// </summary>
-                void OnTextInput(char c) {
-                    _lastInputChar = c;
-                }
+            BindKeyboard(Keyboard.current);
+            if (_boundKeyboard == null) {
+                return default;
             }
-
-            return new AndroidInputState
-            {
-                AnyKey = InputSystem.devices.OfType<Keyboard>().Any(k => k.anyKey.wasPressedThisFrame),
-                AndroidBack = InputSystem.devices.OfType<Keyboard>().Any(k => k.escapeKey.wasPressedThisFrame),
-                Backspace = InputSystem.devices.OfType<Keyboard>().Any(k => k.backspaceKey.wasPressedThisFrame),
-                InputString = _lastInputChar.ToString()
+            var typed = _lastInputChar;
+            _lastInputChar = null;
+            return new AndroidInputState {
+                AnyKey = _boundKeyboard.anyKey.wasPressedThisFrame,
+                AndroidBack = _boundKeyboard.escapeKey.wasPressedThisFrame,
+                Backspace = _boundKeyboard.backspaceKey.wasPressedThisFrame,
+                InputString = typed.HasValue ? typed.Value.ToString() : string.Empty
             };
 #else
             return new AndroidInputState
@@ -1108,6 +1087,33 @@ namespace UMI {
             };
 #endif
         }
+
+#if ENABLE_INPUT_SYSTEM
+        /// <summary>
+        /// Follow the active keyboard, keeping exactly one text input subscription
+        /// </summary>
+        /// <param name="keyboard">Keyboard to listen to, null to detach</param>
+        void BindKeyboard(Keyboard keyboard) {
+            if (_boundKeyboard == keyboard) {
+                return;
+            }
+            if (_boundKeyboard != null) {
+                _boundKeyboard.onTextInput -= OnTextInput;
+            }
+            _boundKeyboard = keyboard;
+            if (_boundKeyboard != null) {
+                _boundKeyboard.onTextInput += OnTextInput;
+            }
+        }
+
+        /// <summary>
+        /// Store the last typed character
+        /// </summary>
+        /// <param name="character">Character reported by the keyboard</param>
+        void OnTextInput(char character) {
+            _lastInputChar = character;
+        }
+#endif
 #endif
 
 #if !UNITY_EDITOR
