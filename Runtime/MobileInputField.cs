@@ -6,14 +6,9 @@ using UnityEngine;
 using NiceJson;
 using UnityEngine.Events;
 #if !UNITY_EDITOR
-using System.Collections.Generic;
 using System.Linq;
-using LegacyTouch = UnityEngine.Touch;
-#if ENABLE_INPUT_SYSTEM 
+#if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
-using UnityEngine.InputSystem.EnhancedTouch;
-using InputSystemTouch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 #endif
 #endif
 
@@ -514,26 +509,22 @@ namespace UMI {
 #if UNITY_ANDROID && !UNITY_EDITOR
             UpdateForceKeyeventForAndroid();
 #endif
-            if (_inputObject != null && _initializationState == InitializationState.Ready) {
-#if !UNITY_EDITOR
-                var tapCount = GetTapCount();
-                if (tapCount > 0) {
-                    var inputRect = this._inputObjectText.rectTransform.rect;
-                    for (var i = 0; i < tapCount; i++) {
-                        if (!inputRect.Contains(GetTapPosition(i))) {
-#if UMI_DEBUG
-                            Debug.Log($"[UMI] manual hide control: {IsManualHideControl}");
-#endif                             
-                            if (!IsManualHideControl) {
-                                Hide();
-                            }
-                            return;
-                        }
-                    }
-                }
-#endif
-                SetRectNative(_inputObjectText.rectTransform);
+            if (_inputObject == null || _initializationState != InitializationState.Ready) {
+                return;
             }
+            var screenRect = GetScreenRectFromRectTransform(_inputObjectText.rectTransform);
+#if !UNITY_EDITOR
+            if (HasTapEndedOutside(screenRect)) {
+#if UMI_DEBUG
+                Debug.Log($"[UMI] manual hide control: {IsManualHideControl}");
+#endif
+                if (!IsManualHideControl) {
+                    Hide();
+                }
+                return;
+            }
+#endif
+            ApplyScreenRect(screenRect);
         }
 
         /// <summary>
@@ -871,7 +862,13 @@ namespace UMI {
         /// </summary>
         /// <param name="inputRect">RectTransform</param>
         public void SetRectNative(RectTransform inputRect) {
-            var rect = GetScreenRectFromRectTransform(inputRect);
+            ApplyScreenRect(GetScreenRectFromRectTransform(inputRect));
+        }
+
+        /// <summary>
+        /// Send an already resolved screen rect to the native field
+        /// </summary>
+        void ApplyScreenRect(Rect rect) {
             if (_inputObject == null || _initializationState != InitializationState.Ready || _lastRect == rect) {
                 return;
             }
@@ -1087,48 +1084,32 @@ namespace UMI {
 #if !UNITY_EDITOR
 
         /// <summary>
-        /// Gets the count of taps in an input-system-agnostic way
+        /// True when a tap finished this frame outside the given screen rect
         /// </summary>
-        private int GetTapCount() {
+        /// <param name="screenRect">Field bounds in screen pixels</param>
+        bool HasTapEndedOutside(Rect screenRect) {
 #if ENABLE_INPUT_SYSTEM
-            if (EnhancedTouchSupport.enabled) {
-                return InputSystemTouch.activeTouches.Count(t => t.isTap);
-            } else {
-                return InputSystem.devices.OfType<Touchscreen>().Count(t => t.touches.Any(touch => touch.tap.wasReleasedThisFrame));
+            var screen = Touchscreen.current;
+            if (screen == null) {
+                return false;
+            }
+            var touches = screen.touches;
+            for (var i = 0; i < touches.Count; i++) {
+                var touch = touches[i];
+                // tap latches high until the next touch begins, so only the rising edge is a new tap
+                if (touch.tap.wasPressedThisFrame && !screenRect.Contains(touch.position.ReadValue())) {
+                    return true;
+                }
             }
 #else
-            return GetLegacyInputManagerTouches().Count(t => t.phase == TouchPhase.Ended);
-#endif
-        }
-
-        /// <summary>
-        /// Gets the position of a specific tap in an input-system-agnostic way
-        /// </summary>
-        private Vector2 GetTapPosition(int index) {
-#if ENABLE_INPUT_SYSTEM
-            if (EnhancedTouchSupport.enabled) {
-                return InputSystemTouch.activeTouches.Where(t => t.isTap).ElementAtOrDefault(index).screenPosition;
-            } else {
-                return InputSystem.devices.OfType<Touchscreen>().Where(t => t.touches.Any(touch => touch.tap.wasReleasedThisFrame))
-                    .SelectMany(t => t.touches)
-                    .ElementAtOrDefault(index)
-                    .position.ReadValue();
-            }
-#else
-            return GetLegacyInputManagerTouches()
-                .Where(t => t.phase == TouchPhase.Ended)
-                .ElementAtOrDefault(index)
-                .position;
-#endif
-        }
-
-        /// <summary>
-        /// Convenience enumerator for getting touches from the legacy input manager
-        /// </summary>
-        private IEnumerable<LegacyTouch> GetLegacyInputManagerTouches() {
             for (var i = 0; i < Input.touchCount; i++) {
-                yield return Input.GetTouch(i);
+                var touch = Input.GetTouch(i);
+                if (touch.phase == TouchPhase.Ended && !screenRect.Contains(touch.position)) {
+                    return true;
+                }
             }
+#endif
+            return false;
         }
 #endif
 
