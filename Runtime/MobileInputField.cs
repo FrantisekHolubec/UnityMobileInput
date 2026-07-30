@@ -88,11 +88,6 @@ namespace UMI {
 #endif
 
         /// <summary>
-        /// WaitForEndOfFrame
-        /// </summary>
-        static readonly WaitForEndOfFrame WaitForEndOfFrame = null;
-
-        /// <summary>
         /// InputField remove event
         /// </summary>
         const string REMOVE = "REMOVE_EDIT";
@@ -453,7 +448,7 @@ namespace UMI {
         /// Initialization
         /// </summary>
         IEnumerator InitProcess() {
-            yield return WaitForEndOfFrame;
+            yield return null;
 
             _initializationCoroutine = null;
             if (_initializationState != InitializationState.Scheduled) {
@@ -671,7 +666,7 @@ namespace UMI {
         /// </summary>
         /// <param name="data">JSON</param>
         IEnumerator SendDataProcess(JsonObject data) {
-            yield return WaitForEndOfFrame;
+            yield return null;
             ProcessData(data);
         }
 
