@@ -9,43 +9,60 @@ namespace UMI {
     public class AndroidManifestPatcher : IPostGenerateGradleAndroidProject {
         public int callbackOrder => 0;
 
+        static readonly XNamespace Android = "http://schemas.android.com/apk/res/android";
+
         public void OnPostGenerateGradleAndroidProject(string path) {
-            XNamespace android = "http://schemas.android.com/apk/res/android";
-            var manifestPath = Path.Combine(path, "src", "main", "AndroidManifest.xml");
-
-            if (!File.Exists(manifestPath)) {
-                WarnAboutFailure("Unable to locate and patch your Android Manifest");
-                return;
+            var candidates = new[] {
+                Path.Combine(path, "src", "main", "AndroidManifest.xml"),
+                Path.Combine(Path.GetDirectoryName(path) ?? path, "launcher", "src", "main", "AndroidManifest.xml")
+            };
+            var patched = false;
+            foreach (var manifestPath in candidates) {
+                if (File.Exists(manifestPath) && TryPatch(manifestPath)) {
+                    patched = true;
+                }
             }
+            if (!patched) {
+                Debug.LogWarning("[UMI] Unable to locate the main launcher activity in the generated AndroidManifest.xml. Please refer to the documentation and apply the required changes manually.");
+            }
+        }
 
+        static bool TryPatch(string manifestPath) {
             var doc = XDocument.Load(manifestPath);
-
-            // Find the first activity that has an intent-filter with MAIN + LAUNCHER
-            // This works for both classic Activity and GameActivity (2023.1+) application entry
+            // Match by intent-filter rather than activity name, so this covers both the
+            // classic UnityPlayerActivity and the GameActivity entry point (2023.1+).
             var activity = doc
                 .Descendants("activity")
                 .FirstOrDefault(a =>
                     a.Elements("intent-filter").Any(f =>
                         f.Elements("action")
-                        .Any(x => (string)x.Attribute(android + "name") == "android.intent.action.MAIN") &&
+                        .Any(x => (string)x.Attribute(Android + "name") == "android.intent.action.MAIN") &&
                         f.Elements("category")
-                        .Any(x => (string)x.Attribute(android + "name") == "android.intent.category.LAUNCHER")
+                        .Any(x => (string)x.Attribute(Android + "name") == "android.intent.category.LAUNCHER")
                     )
                 );
-
             if (activity == null) {
-                WarnAboutFailure("Unable to locate the main launcher activity in your AndroidManifest.xml");
-                return;
+                return false;
             }
-            activity.SetAttributeValue(android + "windowSoftInputMode", "adjustNothing");
+            activity.SetAttributeValue(Android + "windowSoftInputMode", "adjustNothing");
+            SetMetaData(activity, "unityplayer.ForwardNativeEventsToDalvik", "true");
             doc.Save(manifestPath);
 #if UMI_DEBUG
-            Debug.Log($"[UMI] Patched AndroidManifest.xml at {manifestPath} with 'adjustNothing' for windowSoftInputMode.");
+            Debug.Log($"[UMI] patched {manifestPath}");
 #endif
+            return true;
+        }
 
-            void WarnAboutFailure(string reason) {
-                Debug.LogWarning($"[UMI] {reason}. Please refer to the documentation and ensure you've updated your AndroidManifest.xml manually with the required changes.");
+        static void SetMetaData(XElement activity, string name, string value) {
+            var existing = activity
+                .Elements("meta-data")
+                .FirstOrDefault(x => (string)x.Attribute(Android + "name") == name);
+            if (existing == null) {
+                existing = new XElement("meta-data");
+                existing.SetAttributeValue(Android + "name", name);
+                activity.Add(existing);
             }
+            existing.SetAttributeValue(Android + "value", value);
         }
     }
 }
