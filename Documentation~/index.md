@@ -153,11 +153,11 @@ It will show all commands sent and received from the native part.
 
 Android part is a compiled AAR library. All sources are available in [Android~](../Android~/) folder. We are using Android Studio and Java to develop this part of plugin.
 
-Current `compileSdk` is **34**, `minSdk` is **24**.
+Current `compileSdk` is **36**, `minSdk` is **24**.
 
 ### Recompile
 
-If you need to recompile AAR library, for example, change `compileSdk` or `minSdk`, you can do it by running configuration `:plugin [assemble]`. It will recompile lib, rename it and save to `!Releases` folder.
+If you need to recompile AAR library, for example, change `compileSdk` or `minSdk`, you can do it by running configuration `:plugin [assemble]`. It will recompile lib, rename it and save it straight to `Plugins/Android/MobileInput.aar`.
 
 ### Manifest
 
