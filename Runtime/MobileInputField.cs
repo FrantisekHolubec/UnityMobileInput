@@ -258,6 +258,21 @@ namespace UMI {
         TMP_Text _inputObjectText = null;
 
         /// <summary>
+        /// Shared scratch buffer for RectTransform.GetWorldCorners
+        /// </summary>
+        static readonly Vector3[] WorldCorners = new Vector3[4];
+
+        /// <summary>
+        /// Cached parent canvas
+        /// </summary>
+        Canvas _canvas = null;
+
+        /// <summary>
+        /// Transform the cached canvas was resolved from
+        /// </summary>
+        Transform _canvasParent = null;
+
+        /// <summary>
         /// Set focus on create flag
         /// </summary>
         bool _isFocusOnCreate = false;
@@ -556,21 +571,22 @@ namespace UMI {
         /// <param name="rect">RectTranform object</param>
         /// <returns>Rect</returns>
         Rect GetScreenRectFromRectTransform(RectTransform rect) {
-            var corners = new Vector3[4];
-            rect.GetWorldCorners(corners);
+            rect.GetWorldCorners(WorldCorners);
+            var canvas = GetCanvas(rect);
+            var renderMode = canvas == null ? RenderMode.ScreenSpaceOverlay : canvas.renderMode;
+            var camera = renderMode == RenderMode.ScreenSpaceCamera ? canvas.worldCamera : Camera.main;
             var xMin = float.PositiveInfinity;
             var xMax = float.NegativeInfinity;
             var yMin = float.PositiveInfinity;
             var yMax = float.NegativeInfinity;
             for (var i = 0; i < 4; i++) {
                 Vector3 coords;
-                var canvas = rect.GetComponentInParent<Canvas>();
-                if (canvas.renderMode == RenderMode.ScreenSpaceOverlay) {
-                    coords = corners[i];
-                } else if (canvas.renderMode == RenderMode.ScreenSpaceCamera) {
-                    coords = canvas.worldCamera.WorldToScreenPoint (corners[i]);
+                if (renderMode == RenderMode.ScreenSpaceOverlay) {
+                    coords = WorldCorners[i];
+                } else if (renderMode == RenderMode.ScreenSpaceCamera) {
+                    coords = camera.WorldToScreenPoint(WorldCorners[i]);
                 } else {
-                    coords = RectTransformUtility.WorldToScreenPoint(Camera.main, corners[i]);
+                    coords = RectTransformUtility.WorldToScreenPoint(camera, WorldCorners[i]);
                 }
                 if (coords.x < xMin) {
                     xMin = coords.x;
@@ -587,6 +603,19 @@ namespace UMI {
             }
             var result = new Rect(xMin, Screen.height - yMax, xMax - xMin, yMax - yMin);
             return result;
+        }
+
+        /// <summary>
+        /// Resolve the parent canvas, re-walking the hierarchy only when the field is reparented
+        /// </summary>
+        /// <param name="rect">RectTransform object</param>
+        /// <returns>Canvas</returns>
+        Canvas GetCanvas(RectTransform rect) {
+            if ((object)_canvas == null || _canvasParent != rect.parent) {
+                _canvas = rect.GetComponentInParent<Canvas>();
+                _canvasParent = rect.parent;
+            }
+            return _canvas;
         }
 
         /// <summary>
