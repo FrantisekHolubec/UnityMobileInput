@@ -207,16 +207,6 @@ For a better experience, you can set up an environment for local development. Si
 6. Put `.editorconfig` in root project directory
 7. Be cool
 
-# 🤝 Support
-
-You can support the project by using any of the ways below:
-
-* Bitcoin (BTC): 1VccPXdHeiUofzEj4hPfvVbdnzoKkX8TJ
-* USDT (TRC20): TMHacMp461jHH2SHJQn8VkzCPNEMrFno7m
-* TON: UQDVp346KxR6XxFeYc3ksZ_jOuYjztg7b4lEs6ulEWYmJb0f
-* Visa, Mastercard via [Boosty](https://boosty.to/mopsicus/donate)
-* MIR via [CloudTips](https://pay.cloudtips.ru/p/9f507669)
-
 # ✉️ Contact
 
 Before you ask a question, it is best to search for existing [issues](https://github.com/mopsicus/umi/issues) that might help you. Anyway, you can ask any questions and send suggestions by [email](mailto:mail@mopsicus.ru) or [Telegram](https://t.me/mopsicus).
