@@ -163,6 +163,12 @@ Android plugin is a compiled AAR library. All sources are available in [Android~
 
 Your Android Manifest will be patched automatically at build time with the required settings. Refer to the [docs](Documentation~/index.md#manifest) for details on what is being changed.
 
+#### Troubleshooting (Android Studio / Gradle export)
+
+If a build fails on `:launcher:checkReleaseDuplicateClasses` with `Duplicate class bitter.jnibridge.JNIBridge found in classes.jar and unity-classes.jar`, a copy of the Unity player `classes.jar` is being packaged alongside the one Unity adds itself.
+
+Remove the extra jar, usually `Assets/Plugins/Android/classes.jar`, or `launcher/libs/classes.jar` in an exported Gradle project. UMI itself only needs `Plugins/Android/MobileInput.aar`.
+
 ### Unity
 
 The Unity part contains a wrapper to call the native methods of the input field and an editor script to customize the parameters in inspector.

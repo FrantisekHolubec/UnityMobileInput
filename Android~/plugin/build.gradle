@@ -38,7 +38,8 @@ android {
 }
 
 dependencies {
-    compileOnly fileTree(dir: 'libs', includes: ['*.jar'])
+    // The trailing "~" keeps Unity from importing the player jar as a plugin.
+    compileOnly fileTree(dir: 'libs~', includes: ['*.jar'])
     implementation libs.appcompat.v7
     androidTestImplementation libs.runner
     androidTestImplementation libs.espresso.core
