@@ -72,3 +72,21 @@ crashlytics-build.properties
 
 # MacOS meta data
 .DS_Store
+
+# JetBrains Rider / IntelliJ IDEA
+# Anchored to the root on purpose: Android~/.idea holds checked-in Android Studio
+# project config and is governed by Android~/.gitignore.
+/.idea/
+*.iml
+*.iws
+*.ipr
+*.DotSettings.user
+
+# Visual Studio Code
+.vscode/
+
+# Gradle / JVM
+.kotlin/
+*.class
+hs_err_pid*
+replay_pid*
