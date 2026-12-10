@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.1] - 2026-12-10
+- ### Fixed
+- Text size follows the field on screen, a field created inside a scaled-down popup no longer stays at size zero
+
 ## [2.1.0] - 2026-07-30
 - ### Added
 - New Input System support, falling back to the legacy Input Manager (upstream PR #145)

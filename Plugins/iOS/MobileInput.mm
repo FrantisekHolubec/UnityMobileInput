@@ -544,6 +544,16 @@ NSMutableDictionary *mobileInputList = nil;
     x -= editView.superview.frame.origin.x;
     y -= editView.superview.frame.origin.y;
     editView.frame = CGRectMake(x, y, width, height);
+    float fontSize = [[data valueForKey:@"font_size"] floatValue] / [UIScreen mainScreen].scale;
+    if (fontSize > 0) {
+        if (isMultiline) {
+            PlaceholderTextView *textView = (PlaceholderTextView *)editView;
+            [textView setFont:[textView.font fontWithSize:fontSize]];
+        } else {
+            UITextField *textField = (UITextField *)editView;
+            [textField setFont:[textField.font fontWithSize:fontSize]];
+        }
+    }
 }
 
 /// Set content type for input

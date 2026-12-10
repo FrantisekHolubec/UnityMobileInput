@@ -548,9 +548,7 @@ namespace UMI {
             _config.HighlightColor = _inputObject.selectionColor;
             _config.ChangeCaret = _inputObject.customCaretColor;
             _config.CharacterLimit = _inputObject.characterLimit;
-            var rect = GetScreenRectFromRectTransform(_inputObjectText.rectTransform);
-            var ratio = rect.height / _inputObjectText.rectTransform.rect.height;
-            _config.FontSize = ((float)_inputObjectText.fontSize) * ratio;
+            _config.FontSize = GetNativeFontSize(GetScreenRectFromRectTransform(_inputObjectText.rectTransform));
             _config.TextColor = _inputObjectText.color;
             _config.Align = _inputObjectText.alignment.ToString();
             _config.ContentType = _inputObject.contentType.ToString();
@@ -890,6 +888,14 @@ namespace UMI {
         }
 
         /// <summary>
+        /// Font size in screen pixels for the text's current size on screen
+        /// </summary>
+        float GetNativeFontSize(Rect screenRect) {
+            var height = _inputObjectText.rectTransform.rect.height;
+            return height > 0f ? _inputObjectText.fontSize * screenRect.height / height : 0f;
+        }
+
+        /// <summary>
         /// Send an already resolved screen rect to the native field
         /// </summary>
         void ApplyScreenRect(Rect rect) {
@@ -903,6 +909,8 @@ namespace UMI {
             data["y"] = InvariantCultureString(rect.y / Screen.height);
             data["width"] = InvariantCultureString(rect.width / Screen.width);
             data["height"] = InvariantCultureString(rect.height / Screen.height);
+            // the field can be created while its parent is still scaled down, the text follows the rect
+            data["font_size"] = InvariantCultureString(GetNativeFontSize(rect));
             Execute(data);
         }
 

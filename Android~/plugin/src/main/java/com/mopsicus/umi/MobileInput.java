@@ -769,6 +769,12 @@ public class MobileInput {
             LayoutParams params = new LayoutParams(rect.width(), rect.height());
             params.setMargins(rect.left, rect.top, 0, 0);
             edit.setLayoutParams(params);
+            if (data.has("font_size")) {
+                double fontSize = data.getDouble("font_size");
+                if (fontSize > 0) {
+                    edit.setTextSize(TypedValue.COMPLEX_UNIT_PX, (float) fontSize);
+                }
+            }
         } catch (Exception e) {
             if (Plugin.bridge.isDebug) {
                 Log.e("[UMI]", String.format("set rect error: %s", e));
