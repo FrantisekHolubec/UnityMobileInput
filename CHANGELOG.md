@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [2.1.1] - 2026-12-10
 - ### Fixed
 - Text size follows the field on screen, a field created inside a scaled-down popup no longer stays at size zero
+- ### Added
+- Native field hides while it is off screen or other UI covers it (`IsHiddenWhenObscured`, on by default), Android drew it clamped to the screen edge over other panels
 
 ## [2.1.0] - 2026-07-30
 - ### Added

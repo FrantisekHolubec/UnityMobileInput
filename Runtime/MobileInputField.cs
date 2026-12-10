@@ -1,10 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using TMPro;
 using UnityEngine;
 using NiceJson;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 #if !UNITY_EDITOR && ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -200,6 +202,11 @@ namespace UMI {
         public bool IsManualHideControl = false;
 
         /// <summary>
+        /// Hide the native field while it is not fully on screen or other UI covers it, native views always draw on top
+        /// </summary>
+        public bool IsHiddenWhenObscured = true;
+
+        /// <summary>
         /// "Done" button visible (for iOS)
         /// </summary>
         public bool IsWithDoneButton = false;
@@ -273,6 +280,26 @@ namespace UMI {
         /// Last visibility requested through the public API
         /// </summary>
         bool _requestedVisible = true;
+
+        /// <summary>
+        /// Field is off screen or under other UI
+        /// </summary>
+        bool _isObscured = false;
+
+        /// <summary>
+        /// Reused for the cover check
+        /// </summary>
+        PointerEventData _pointerData;
+
+        /// <summary>
+        /// Event system the pointer data belongs to
+        /// </summary>
+        EventSystem _pointerSystem;
+
+        /// <summary>
+        /// Reused for the cover check
+        /// </summary>
+        static readonly List<RaycastResult> RaycastHits = new List<RaycastResult>();
 
         /// <summary>
         /// Last field position cache
@@ -534,7 +561,58 @@ namespace UMI {
                 return;
             }
 #endif
+            UpdateObscured(screenRect);
             ApplyScreenRect(screenRect);
+        }
+
+        /// <summary>
+        /// Hide the native field while it can't be seen as a whole, Unity's own text stands in meanwhile
+        /// </summary>
+        /// <param name="screenRect">Field rect in screen pixels, origin top left</param>
+        void UpdateObscured(Rect screenRect) {
+            var isObscured = IsHiddenWhenObscured && (!IsOnScreen(screenRect) || IsCovered(screenRect));
+            if (isObscured == _isObscured) {
+                return;
+            }
+            _isObscured = isObscured;
+            if (isObscured) {
+                SetFocus(false);
+            }
+#if !UNITY_EDITOR
+            _inputObjectText.enabled = isObscured;
+            _inputObject.placeholder.gameObject.SetActive(isObscured && string.IsNullOrEmpty(_inputObject.text));
+#endif
+            ApplyNativeVisibility();
+        }
+
+        /// <summary>
+        /// Whole field inside the screen, Android would pull a native view back inside
+        /// </summary>
+        static bool IsOnScreen(Rect screenRect) {
+            return screenRect.width > 0f && screenRect.height > 0f &&
+                screenRect.xMin >= -1f && screenRect.yMin >= -1f &&
+                screenRect.xMax <= Screen.width + 1f && screenRect.yMax <= Screen.height + 1f;
+        }
+
+        /// <summary>
+        /// Other UI is the topmost raycast target at the field's centre
+        /// </summary>
+        bool IsCovered(Rect screenRect) {
+            var eventSystem = EventSystem.current;
+            if (eventSystem == null) {
+                return false;
+            }
+            if (_pointerData == null || _pointerSystem != eventSystem) {
+                _pointerData = new PointerEventData(eventSystem);
+                _pointerSystem = eventSystem;
+            }
+            _pointerData.position = new Vector2(screenRect.center.x, Screen.height - screenRect.center.y);
+            RaycastHits.Clear();
+            eventSystem.RaycastAll(_pointerData, RaycastHits);
+            if (RaycastHits.Count == 0 || RaycastHits[0].gameObject == null) {
+                return false;
+            }
+            return !RaycastHits[0].gameObject.transform.IsChildOf(transform);
         }
 
         /// <summary>
@@ -979,6 +1057,7 @@ namespace UMI {
         /// </summary>
         bool ShouldShowNative() {
             return _requestedVisible &&
+                !_isObscured &&
                 isActiveAndEnabled &&
                 MobileInput.CanShowInputs &&
                 _initializationState != InitializationState.Destroyed;
